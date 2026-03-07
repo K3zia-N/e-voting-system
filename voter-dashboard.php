@@ -23,7 +23,7 @@ $voter_votes_query = $conn->query("SELECT COUNT(*) as count FROM votes WHERE vot
 $voter_votes = $voter_votes_query ? $voter_votes_query->fetch_assoc()['count'] : 0;
 
 // Get active positions
-$active_positions = $conn->query("SELECT p.*, e.title as election_title FROM positions p JOIN elections e ON p.election_id = e.id WHERE e.status = 'active' ORDER BY e.end_date ASC, p.title ASC");
+$active_positions = $conn->query("SELECT p.*, e.title as election_title, e.end_date FROM positions p JOIN elections e ON p.election_id = e.id WHERE e.status = 'active' ORDER BY e.end_date ASC, p.title ASC");
 
 // Calculate time left for next election
 $time_left = "No active elections";

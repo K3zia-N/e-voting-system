@@ -2,6 +2,13 @@
 session_start();
 include 'config.php';
 
+// Allow forcing the login page even if a session exists (useful from the home link)
+if (isset($_GET['force']) && $_GET['force'] == '1') {
+    session_unset();
+    session_destroy();
+    session_start();
+}
+
 // Check if admin is already logged in
 if (isset($_SESSION['admin_id'])) {
     header('Location: admin-dashboard.php');

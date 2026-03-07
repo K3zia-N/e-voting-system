@@ -9,11 +9,38 @@ if (!isset($_SESSION['voter_id'])) {
 }
 
 // Get position and candidate IDs from URL
-$position_id = isset($_GET['position']) ? $_GET['position'] : '';
-$candidate_id = isset($_GET['candidate']) ? $_GET['candidate'] : '';
+$position_id = isset($_GET['position']) ? (int)$_GET['position'] : 0;
+$candidate_id = isset($_GET['candidate']) ? (int)$_GET['candidate'] : 0;
 
+// If parameters are missing, show an informative message rather than redirecting silently
 if (!$position_id || !$candidate_id) {
-    header('Location: voter-dashboard.php');
+    ?>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Vote Confirmation - Missing Data</title>
+        <link rel="stylesheet" href="style.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </head>
+    <body>
+        <div class="header">
+            <h1><i class="fas fa-exclamation-circle"></i> Vote Confirmation</h1>
+        </div>
+        <div class="container">
+            <div class="card">
+                <div class="card-header"><h3>Missing Vote Details</h3></div>
+                <div style="padding:1rem;">
+                    <p>We couldn't find a completed vote to confirm. This page is meant to be shown immediately after casting a vote.</p>
+                    <p>Please return to your dashboard and select the position you want to vote for.</p>
+                    <p style="margin-top:1rem;"><a href="voter-dashboard.php" class="btn btn-primary">Back to Dashboard</a></p>
+                </div>
+            </div>
+        </div>
+    </body>
+    </html>
+    <?php
     exit();
 }
 

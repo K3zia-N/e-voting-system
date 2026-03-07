@@ -22,29 +22,71 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['create_candidate'])) {
     } elseif (strlen($name) > 100) {
         $error = "Candidate name must be 100 characters or fewer.";
     } else {
-        $sql = "INSERT INTO candidates (position_id, name, description) VALUES (?, ?, ?)";
-        $stmt = $conn->prepare($sql);
-        if ($stmt === false) {
-            log_error("Prepare failed (insert candidate): " . $conn->error . " | SQL: " . $sql);
-            // Log actual columns in candidates table to help debugging schema mismatch
-            $cols = $conn->query("SHOW COLUMNS FROM candidates");
-            if ($cols) {
-                $colNames = [];
-                while ($col = $cols->fetch_assoc()) {
-                    $colNames[] = $col['Field'];
+        // Determine whether candidates table requires an election_id column
+        $requires_election = false;
+        $colCheck = $conn->query("SHOW COLUMNS FROM candidates LIKE 'election_id'");
+        if ($colCheck && $colCheck->num_rows > 0) {
+            $requires_election = true;
+        }
+
+        if ($requires_election) {
+            // fetch election_id for the selected position
+            $posStmt = $conn->prepare('SELECT election_id FROM positions WHERE id = ?');
+            $posStmt->bind_param('i', $position_id);
+            $posStmt->execute();
+            $posRes = $posStmt->get_result();
+            $posRow = $posRes->fetch_assoc();
+            $posStmt->close();
+            $election_id_for_candidate = $posRow ? (int)$posRow['election_id'] : 0;
+
+            $sql = "INSERT INTO candidates (position_id, election_id, name, description) VALUES (?, ?, ?, ?)";
+            $stmt = $conn->prepare($sql);
+            if ($stmt === false) {
+                log_error("Prepare failed (insert candidate): " . $conn->error . " | SQL: " . $sql);
+                $cols = $conn->query("SHOW COLUMNS FROM candidates");
+                if ($cols) {
+                    $colNames = [];
+                    while ($col = $cols->fetch_assoc()) {
+                        $colNames[] = $col['Field'];
+                    }
+                    log_error("candidates columns: " . implode(', ', $colNames));
                 }
-                log_error("candidates columns: " . implode(', ', $colNames));
-            } else {
-                log_error("SHOW COLUMNS (candidates) failed: " . $conn->error);
-            }
-            $error = "Unable to add candidate right now. Contact the administrator.";
-        } else {
-            $stmt->bind_param("iss", $position_id, $name, $description);
-            if ($stmt->execute()) {
-                $success = "Candidate added successfully!";
-            } else {
-                log_error("Execute failed (insert candidate): " . $stmt->error . " | SQL: " . $sql);
                 $error = "Unable to add candidate right now. Contact the administrator.";
+            } else {
+                $stmt->bind_param("iiss", $position_id, $election_id_for_candidate, $name, $description);
+                if ($stmt->execute()) {
+                    $position_param = $position_id ? '?position=' . $position_id : '';
+                    header('Location: manage-candidates.php' . $position_param);
+                    exit();
+                } else {
+                    log_error("Execute failed (insert candidate): " . $stmt->error . " | SQL: " . $sql);
+                    $error = "Unable to add candidate right now. Contact the administrator.";
+                }
+            }
+        } else {
+            $sql = "INSERT INTO candidates (position_id, name, description) VALUES (?, ?, ?)";
+            $stmt = $conn->prepare($sql);
+            if ($stmt === false) {
+                log_error("Prepare failed (insert candidate): " . $conn->error . " | SQL: " . $sql);
+                $cols = $conn->query("SHOW COLUMNS FROM candidates");
+                if ($cols) {
+                    $colNames = [];
+                    while ($col = $cols->fetch_assoc()) {
+                        $colNames[] = $col['Field'];
+                    }
+                    log_error("candidates columns: " . implode(', ', $colNames));
+                }
+                $error = "Unable to add candidate right now. Contact the administrator.";
+            } else {
+                $stmt->bind_param("iss", $position_id, $name, $description);
+                if ($stmt->execute()) {
+                    $position_param = $position_id ? '?position=' . $position_id : '';
+                    header('Location: manage-candidates.php' . $position_param);
+                    exit();
+                } else {
+                    log_error("Execute failed (insert candidate): " . $stmt->error . " | SQL: " . $sql);
+                    $error = "Unable to add candidate right now. Contact the administrator.";
+                }
             }
         }
     }
@@ -73,8 +115,14 @@ if (isset($_GET['delete'])) {
 // Get filter position ID
 $filter_position = isset($_GET['position']) ? $_GET['position'] : '';
 
-// Get all positions for dropdown
-$positions = $conn->query("SELECT p.*, e.title as election_title FROM positions p JOIN elections e ON p.election_id = e.id ORDER BY e.title, p.title");
+// Get all positions for dropdown (load into array to avoid result pointer issues)
+$positions_res = $conn->query("SELECT p.*, e.title as election_title FROM positions p JOIN elections e ON p.election_id = e.id ORDER BY e.title, p.title");
+$positions = [];
+if ($positions_res) {
+    while ($pos = $positions_res->fetch_assoc()) {
+        $positions[] = $pos;
+    }
+}
 
 // Get candidates
 $sql = "SELECT c.*, p.title as position_title, e.title as election_title FROM candidates c JOIN positions p ON c.position_id = p.id JOIN elections e ON p.election_id = e.id";
@@ -174,11 +222,11 @@ if ($filter_position) {
                             <label for="filter_position">Select Position</label>
                             <select id="filter_position" name="position" class="form-control" onchange="this.form.submit()">
                                 <option value="">All Positions</option>
-                                <?php while ($position = $positions->fetch_assoc()): ?>
-                                <option value="<?php echo $position['id']; ?>" <?php echo $filter_position == $position['id'] ? 'selected' : ''; ?>>
-                                    <?php echo $position['title']; ?> (<?php echo $position['election_title']; ?>)
-                                </option>
-                                <?php endwhile; ?>
+                                        <?php foreach ($positions as $position): ?>
+                                        <option value="<?php echo $position['id']; ?>" <?php echo $filter_position == $position['id'] ? 'selected' : ''; ?>>
+                                            <?php echo $position['title']; ?> (<?php echo $position['election_title']; ?>)
+                                        </option>
+                                        <?php endforeach; ?>
                             </select>
                         </div>
                     </form>
@@ -195,15 +243,11 @@ if ($filter_position) {
                             <label for="position_id">Position</label>
                             <select id="position_id" name="position_id" class="form-control" required>
                                 <option value="">Select Position</option>
-                                <?php 
-                                // Reset positions result
-                                $positions->data_seek(0);
-                                while ($position = $positions->fetch_assoc()): 
-                                ?>
+                                <?php foreach ($positions as $position): ?>
                                 <option value="<?php echo $position['id']; ?>" <?php echo $filter_position == $position['id'] ? 'selected' : ''; ?>>
                                     <?php echo $position['title']; ?> (<?php echo $position['election_title']; ?>)
                                 </option>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             </select>
                         </div>
                         

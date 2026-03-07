@@ -1,0 +1,27 @@
+# Ignore logs directory
+logs/
+
+# Ignore database setup files (optional - remove if you want to keep them)
+setup-database.php
+fix-database-schema.php
+migrate_add_position_id.php
+verify-schema.php
+
+# Ignore bug report files
+BUGFIX_REPORT.md
+BUGFIX_REPORT_2.md
+
+# Ignore IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore temporary files
+*.tmp
+*.temp
