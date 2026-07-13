@@ -32,13 +32,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         if (password_verify($password, $admin['password'])) {
             $_SESSION['admin_id'] = $admin['id'];
             $_SESSION['admin_username'] = $admin['username'];
+            log_activity($conn, 'admin_login_success', 'admin', $admin['id'], $admin['username']);
             header('Location: admin-dashboard.php');
             exit();
         } else {
             $error = "Invalid password!";
+            log_activity($conn, 'admin_login_failed', 'admin', $admin['id'], $username, ['reason' => 'wrong_password']);
         }
     } else {
         $error = "Invalid username!";
+        log_activity($conn, 'admin_login_failed', 'admin', null, $username, ['reason' => 'unknown_username']);
     }
 }
 ?>

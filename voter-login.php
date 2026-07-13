@@ -34,10 +34,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $_SESSION['voter_id'] = $voter['id'];
         $_SESSION['voter_id_number'] = $voter['voter_id'];
         $_SESSION['voter_name'] = $voter['name'];
+        log_activity($conn, 'voter_login_success', 'voter', $voter['id'], $voter['voter_id']);
         header('Location: voter-dashboard.php');
         exit();
     } else {
         $error = "Invalid Voter ID!";
+        log_activity($conn, 'voter_login_failed', 'voter', null, $voter_id_input);
     }
 }
 ?>

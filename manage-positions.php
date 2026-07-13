@@ -89,6 +89,7 @@ if (!$positions) {
                     <li><a href="manage-candidates.php"><i class="fas fa-users"></i> CANDIDATES</a></li>
                     <li><a href="manage-voters.php"><i class="fas fa-user-check"></i> VOTERS</a></li>
                     <li><a href="view-results.php"><i class="fas fa-chart-bar"></i> RESULTS</a></li>
+                    <li><a href="fraud-monitoring.php"><i class="fas fa-shield-alt"></i> FRAUD ALERTS</a></li>
                     <li><a href="logout.php"><i class="fas fa-sign-out-alt"></i> LOGOUT</a></li>
                 </ul>
             </div>

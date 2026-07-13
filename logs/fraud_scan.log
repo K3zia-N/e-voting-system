@@ -1,0 +1,10 @@
+C:\xampp\htdocs\e-voting-system-main/fraud-agent/run_scan.py:46: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  print(f"[{datetime.utcnow().isoformat()}Z] Starting fraud monitoring scan...")
+C:\Users\Kezia\AppData\Local\Programs\Python\Python314\Lib\site-packages\google\adk\tools\function_tool.py:95: UserWarning: [EXPERIMENTAL] feature FeatureName.JSON_SCHEMA_FOR_FUNC_DECL is enabled.
+  build_function_declaration(
+C:\xampp\htdocs\e-voting-system-main/fraud-agent/run_scan.py:53: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  print(f"[{datetime.utcnow().isoformat()}Z] Scan complete.")
+[2026-07-13T19:55:45.870096Z] Starting fraud monitoring scan...
+[2026-07-13T19:56:04.654545Z] Scan complete.
+Summary:
+I found no suspicious login or voting activity in the most recent activity window. No fraud alerts were created.

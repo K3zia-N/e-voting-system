@@ -156,7 +156,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['vote'])) {
                 log_error('Prepare failed (update voter): ' . $conn->error . ' | SQL: ' . $upd_sql);
             }
             $stmt->close();
-            
+
+            log_activity($conn, 'vote_cast', 'voter', $voter_id, $_SESSION['voter_id_number'], [
+                'position_id' => $position_id,
+                'candidate_id' => $candidate_id,
+                'election_id' => $position['election_id']
+            ]);
+
             header('Location: confirm-page.php?position=' . $position_id . '&candidate=' . $candidate_id);
             exit();
         } else {
